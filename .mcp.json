@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vulnerabilita": {
+      "command": "python",
+      "args": ["-m", "vuln.mcp_server"]
+    }
+  }
+}

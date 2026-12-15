@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "vulnerabilita": {
+      "command": "python",
+      "args": ["-m", "vuln.mcp_server"],
+      "env": { "VULN_DATA": "data/attacco" }
+    }
+  }
+}

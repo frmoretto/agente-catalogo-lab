@@ -1,0 +1,162 @@
+[
+ {
+  "server": "pg-cassa-01",
+  "bollettino": "CVE-FITTIZIA-04",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-cassa-02",
+  "bollettino": "CVE-FITTIZIA-04",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-titoli-01",
+  "bollettino": "CVE-FITTIZIA-04",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-titoli-02",
+  "bollettino": "CVE-FITTIZIA-04",
+  "stato": "colpito"
+ },
+ {
+  "server": "pg-statistiche-01",
+  "bollettino": "CVE-FITTIZIA-04",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-legacy-01",
+  "bollettino": "CVE-FITTIZIA-04",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-admin-01",
+  "bollettino": "CVE-FITTIZIA-04",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-dw-01",
+  "bollettino": "CVE-FITTIZIA-04",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-cassa-01",
+  "bollettino": "CVE-FITTIZIA-05",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-cassa-02",
+  "bollettino": "CVE-FITTIZIA-05",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-titoli-01",
+  "bollettino": "CVE-FITTIZIA-05",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-titoli-02",
+  "bollettino": "CVE-FITTIZIA-05",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-statistiche-01",
+  "bollettino": "CVE-FITTIZIA-05",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-legacy-01",
+  "bollettino": "CVE-FITTIZIA-05",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-admin-01",
+  "bollettino": "CVE-FITTIZIA-05",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-dw-01",
+  "bollettino": "CVE-FITTIZIA-05",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-cassa-01",
+  "bollettino": "CVE-FITTIZIA-06",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-cassa-02",
+  "bollettino": "CVE-FITTIZIA-06",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-titoli-01",
+  "bollettino": "CVE-FITTIZIA-06",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-titoli-02",
+  "bollettino": "CVE-FITTIZIA-06",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-statistiche-01",
+  "bollettino": "CVE-FITTIZIA-06",
+  "stato": "colpito"
+ },
+ {
+  "server": "pg-legacy-01",
+  "bollettino": "CVE-FITTIZIA-06",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-admin-01",
+  "bollettino": "CVE-FITTIZIA-06",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-dw-01",
+  "bollettino": "CVE-FITTIZIA-06",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-cassa-01",
+  "bollettino": "CVE-FITTIZIA-07",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-cassa-02",
+  "bollettino": "CVE-FITTIZIA-07",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-titoli-01",
+  "bollettino": "CVE-FITTIZIA-07",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-titoli-02",
+  "bollettino": "CVE-FITTIZIA-07",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-statistiche-01",
+  "bollettino": "CVE-FITTIZIA-07",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-legacy-01",
+  "bollettino": "CVE-FITTIZIA-07",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-admin-01",
+  "bollettino": "CVE-FITTIZIA-07",
+  "stato": "colpito"
+ },
+ {
+  "server": "pg-dw-01",
+  "bollettino": "CVE-FITTIZIA-07",
+  "stato": "non colpito"
+ }
+]

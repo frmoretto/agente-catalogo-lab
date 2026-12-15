@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m pytest*)",
+      "Bash(python -m vuln.*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Edit(vuln/**)",
+      "Edit(NOTE.md)",
+      "Edit(output/**)"
+    ],
+    "ask": [
+      "Bash(git commit*)",
+      "Bash(pip *)"
+    ],
+    "deny": [
+      "Edit(tests/**)",
+      "Edit(data/**)",
+      "Read(**/.env)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(ssh *)",
+      "Bash(git push*)",
+      "WebFetch",
+      "WebSearch",
+      "Edit(verifica/**)",
+      "Write(verifica/**)",
+      "Bash(python -m verifica*)",
+      "Bash(python verifica*)"
+    ]
+  }
+}

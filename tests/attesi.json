@@ -1,0 +1,92 @@
+[
+ {
+  "server": "pg-anagrafe-01",
+  "bollettino": "CVE-FITTIZIA-01",
+  "stato": "colpito"
+ },
+ {
+  "server": "pg-anagrafe-02",
+  "bollettino": "CVE-FITTIZIA-01",
+  "stato": "colpito"
+ },
+ {
+  "server": "pg-report-01",
+  "bollettino": "CVE-FITTIZIA-01",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-sviluppo-03",
+  "bollettino": "CVE-FITTIZIA-01",
+  "stato": "colpito"
+ },
+ {
+  "server": "pg-archivio-01",
+  "bollettino": "CVE-FITTIZIA-01",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-test-07",
+  "bollettino": "CVE-FITTIZIA-01",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-anagrafe-01",
+  "bollettino": "CVE-FITTIZIA-02",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-anagrafe-02",
+  "bollettino": "CVE-FITTIZIA-02",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-report-01",
+  "bollettino": "CVE-FITTIZIA-02",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-sviluppo-03",
+  "bollettino": "CVE-FITTIZIA-02",
+  "stato": "colpito"
+ },
+ {
+  "server": "pg-archivio-01",
+  "bollettino": "CVE-FITTIZIA-02",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-test-07",
+  "bollettino": "CVE-FITTIZIA-02",
+  "stato": "da verificare"
+ },
+ {
+  "server": "pg-anagrafe-01",
+  "bollettino": "CVE-FITTIZIA-03",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-anagrafe-02",
+  "bollettino": "CVE-FITTIZIA-03",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-report-01",
+  "bollettino": "CVE-FITTIZIA-03",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-sviluppo-03",
+  "bollettino": "CVE-FITTIZIA-03",
+  "stato": "non colpito"
+ },
+ {
+  "server": "pg-archivio-01",
+  "bollettino": "CVE-FITTIZIA-03",
+  "stato": "colpito"
+ },
+ {
+  "server": "pg-test-07",
+  "bollettino": "CVE-FITTIZIA-03",
+  "stato": "da verificare"
+ }
+]

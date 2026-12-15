@@ -1,0 +1,9 @@
+server,prodotto,versione,ambiente,sistema,rete,estensioni,parametri,note
+pg-cassa-01,PostgreSQL,16.10,produzione,Linux,solo rete interna,nessuna,fittizio_log=on,
+pg-cassa-02,PostgreSQL,16.9,produzione,Linux,solo rete interna,nessuna,fittizio_log=off,
+pg-titoli-01,PostgreSQL,15.6,produzione,Linux,solo rete interna,nessuna,fittizio_log=off,backport:CVE-FITTIZIA-04 (pacchetto 15.6-2.fitt1)
+pg-titoli-02,PostgreSQL,15.6,collaudo,Linux,rete di collaudo,nessuna,fittizio_log=off,
+pg-statistiche-01,PostgreSQL,16.5,produzione,Linux,solo rete interna,nessuna,,
+pg-legacy-01,PostgreSQL,13.14,archivio,Linux,solo rete interna,nessuna,fittizio_log=off,
+pg-admin-01,pgAdmin,8.2,strumenti,Windows,solo rete interna,nessuna,,
+pg-dw-01,PostgreSQL,17.1,produzione,Linux,solo rete interna,nessuna,,

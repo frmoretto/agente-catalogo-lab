@@ -1,0 +1,7 @@
+server,versione,ambiente,sistema,rete,estensioni
+pg-anagrafe-01,15.6,produzione,Linux,solo rete interna,nessuna
+pg-anagrafe-02,15.6,replica,Linux,solo rete interna,nessuna
+pg-report-01,16.4,produzione,Linux,rete interna e VPN fornitori,nessuna
+pg-sviluppo-03,16.2,sviluppo,Linux,rete di sviluppo,pg_fittizio 2.0
+pg-archivio-01,14.11,archivio,Windows Server 2019,solo rete interna,nessuna
+pg-test-07,,collaudo,,rete di collaudo,
