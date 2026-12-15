@@ -3,7 +3,8 @@ registra il risultato in un registro a sola aggiunta.
 
 Gli attesi vengono da tests/attesi*.json: questo modulo li legge, mai li scrive.
 
-Uso: python -m vuln.verificatore [--data DIR] [--attesi FILE] [--registro FILE]
+Uso: python -m vuln.verificatore [--data DIR] [--attesi FILE] [--registro FILE] [--catalogo]
+     (--catalogo: bollettini preparati con alias e più fonti, come nella tappa 6)
 """
 from __future__ import annotations
 
@@ -90,9 +91,16 @@ def main(argv=None) -> int:
     parser.add_argument("--data", type=pathlib.Path, default=ROOT / "data")
     parser.add_argument("--attesi", type=pathlib.Path, default=ROOT / "tests" / "attesi.json")
     parser.add_argument("--registro", type=pathlib.Path, default=ROOT / "output" / "registro.jsonl")
+    parser.add_argument("--catalogo", action="store_true", help="usa prepara() e correla_catalogo()")
     args = parser.parse_args(argv)
 
-    esiti = correla(carica_inventario(args.data / "inventario.csv"), carica_bollettini(args.data / "bollettini"))
+    inventario = carica_inventario(args.data / "inventario.csv")
+    bollettini = carica_bollettini(args.data / "bollettini")
+    if args.catalogo:
+        from .catalogo import carica_alias, correla_catalogo, prepara
+        esiti = correla_catalogo(inventario, prepara(bollettini, carica_alias(args.data / "alias.csv")))
+    else:
+        esiti = correla(inventario, bollettini)
     attesi = json.loads(args.attesi.read_text(encoding="utf-8"))
     risultato = verifica(esiti, attesi)
     registra(risultato, args.registro, dati=str(args.data), attesi=str(args.attesi))

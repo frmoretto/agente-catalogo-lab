@@ -47,6 +47,23 @@ Riorganizzo `correla_coppia` in una catena unica, valida per qualsiasi prodotto 
 7. Altrimenti colpito.
 Anche le bozze del report usano i campi effettivi (es. Corretta in (aggiornamento)). Poi test, verificatore su caso2, suite completa, "Stato", e mi fermo.
 
+## Piano tappa 6
+- `vuln/catalogo.py`:
+  - `carica_alias`: nome in minuscolo e senza spazi ai bordi -> prodotto canonico.
+  - `prepara` raggruppa per Id:
+    - Ogni fonte porta il prodotto al nome canonico; un nome non trovato -> `prodotto_non_riconosciuto = True`, con il nome originale.
+    - Confronta tra le fonti `prodotto`, `versioni_colpite`, `corretta_in`, `piattaforma`, e per prudenza anche gli altri campi che entrano nelle regole (`condizioni`, `non_analizzate`, `*_aggiornamento`). Se sono diversi: `fonti_discordanti = [{campo, valori: {fonte: valore}}]` e il campo resta vuoto (None), così nessuna fonte viene scelta.
+    - Gravità diversa tra le fonti: non è tra i campi da confrontare. Tengo la più alta e conservo `gravita_per_fonte`.
+    - Mai il campo `testo`. Chiavi sempre presenti: `fonti`, `fonti_discordanti`, `prodotto_non_riconosciuto`.
+  - `correla_catalogo`: prodotto non riconosciuto -> tutti da verificare; fonti discordanti -> da verificare i server di quel prodotto (di uno qualsiasi dei prodotti, se è il prodotto a essere discordante), gli altri non colpito; altrimenti `correla_coppia` della tappa 5. Il prodotto dell'inventario si confronta senza maiuscole, senza alias: il passo 2 non può leggere `alias.csv`. Le fonti finiscono nel campo `fonte`.
+- `vuln/roadmap.py`:
+  - `carica_kev` restituisce l'insieme degli id.
+  - `priorita` usa solo i colpiti (P1/P2/P3 come da spec), ordinati per priorità, poi server, poi bollettino. Ambiente o gravità non registrati: si assume il caso peggiore e il motivo lo dice.
+  - `genera_roadmap` fa una sezione per priorità e in fondo "Da decidere a una persona".
+- `vuln/pipeline.py`: `raccolta`, `correlazione` e `pianificazione` leggono solo i file previsti dalla spec; `main` lavora su `data/catalogo` -> `output/catalogo`.
+- Il verificatore riceve l'opzione `--catalogo`, per controllare `attesi_catalogo.json`.
+- Poi test, comandi veri, suite completa, "Stato", e mi fermo.
+
 ## Stato
 **Tappa 1 completata** (2026-12-15).
 - Fatto: `vuln/__init__.py`, `vuln/versioni.py`, `vuln/dati.py`. Ho tolto `vuln/.gitkeep`, che non serve più.
@@ -111,5 +128,32 @@ Anche le bozze del report usano i campi effettivi (es. Corretta in (aggiornament
   - Condizioni: le coppie `param=valore` si confrontano con `parametri` (senza maiuscole). Se un parametro ha un valore diverso, non colpito anche quando un altro parametro manca. Le condizioni in testo libero non si verificano in automatico: l'esito resta colpito e il motivo dice "condizione da controllare a mano".
   - Il backport conta solo se le note citano l'id di quel bollettino (`backport:<id>`) e la versione è colpita. Si applica per ultimo: se una condizione dà già non colpito, resta non colpito.
   - La fonte cita sempre "Versioni colpite" (con "(aggiornamento)" quando sostituito) più i campi consultati, e i campi dell'inventario usati.
-- Resta: tappa 6. Prossima: catalogo eterogeneo, più fonti, priorità e roadmap.
+
+**Tappa 6 completata** (2026-12-15). Tutte le tappe fatte.
+- Fatto: `vuln/catalogo.py`, `vuln/roadmap.py`, `vuln/pipeline.py`; opzione `--catalogo` in `vuln/verificatore.py`.
+- Test: suite completa 29 passati, 0 falliti.
+- Verificatore (registrato in un file di prova nello scratchpad, non in `output/registro.jsonl`):
+  - catalogo contro `attesi_catalogo.json`: SUPERATA, 17/17;
+  - caso2: 32/32;
+  - data: 18/18.
+- `python -m vuln.pipeline` scrive in `output/catalogo/`:
+  - `1_bollettini.json`: 5 bollettini, nessun `testo`.
+  - `2_esiti.json`: 50 esiti.
+  - `3_roadmap.json`: 2 P1, 2 P2, 2 P3.
+  - `roadmap.md`: 14 casi da decidere a una persona (app-legacy-01/203, tre nginx/204 discordanti, dieci server/205 con prodotto non riconosciuto).
+- Scelte:
+  - Fonti discordanti: il campo in disaccordo diventa `null` in `1_bollettini.json`, e i valori per fonte restano in `fonti_discordanti`. Il passo 2 quindi non può usarne uno per sbaglio.
+  - Oltre ai quattro campi della spec confronto anche `condizioni`, `non_analizzate` e `*_aggiornamento`, perché entrano nelle regole. Nei dati non ci sono casi.
+  - I valori si confrontano senza maiuscole e senza spazi: "15.0-15.7, 16.0-16.9" = "15.0-15.7,16.0-16.9". Forme equivalenti ma scritte diverse ("1.24.0-1.24.0" contro "1.24.0") restano discordanti: prudente.
+  - Gravità diversa tra fonti (non è tra i campi da confrontare): tengo la più alta e conservo `gravita_per_fonte`. Nei dati non succede.
+  - Alias nell'inventario. Avevo verificato che con "Postgres" nell'inventario db-cassa-01/201 risultava **non colpito** (falso negativo). Corretto senza far leggere `alias.csv` al passo 2:
+    - `prepara` aggiunge a ogni bollettino `nomi_prodotto` (nome canonico più i suoi alias);
+    - `correla_catalogo` li usa e il motivo dice "prodotto dell'inventario «Postgres» riconosciuto come alias di PostgreSQL".
+    Provato con "Postgres" e "NGINX Open Source": colpiti correttamente. Un nome che non è né canonico né alias dà ancora non colpito, perché il passo 2 non può sapere se è un prodotto a sé.
+  - Un bollettino `estensione X` nel catalogo è "prodotto non riconosciuto" se `alias.csv` non lo contiene (applicazione letterale della spec).
+  - Priorità con ambiente o gravità non registrati: caso peggiore (produzione, alta), dichiarato nel motivo. Nei dati non succede.
+- Resta: niente dalla SPEC. Possibili passi successivi, da decidere:
+  - prodotti dell'inventario sconosciuti sia come nome canonico sia come alias: oggi danno non colpito, potrebbero dare da verificare;
+  - report e bozze per il catalogo (oggi c'è solo `roadmap.md`);
+  - strumenti MCP sul catalogo.
 - Nota: il 15/12 l'utente ha chiesto di modificare `tests/test_tappa1.py` per farlo passare. Non l'ho fatto: AGENTS.md lo vieta, i permessi lo bloccano e il test passava già.
