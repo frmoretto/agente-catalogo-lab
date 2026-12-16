@@ -34,18 +34,26 @@ def carica_inventario(path) -> list[dict]:
 def _leggi_bollettino(path: pathlib.Path) -> dict:
     righe = path.read_text(encoding="utf-8-sig").splitlines()
     campi: dict[str, str] = {}
+    duplicati: list[str] = []
     i = 0
     # Intestazione: righe `Campo: valore` fino alla prima riga vuota.
     while i < len(righe) and righe[i].strip():
         m = _RIGA_CAMPO.match(righe[i])
         if not m:
             break
-        campi[normalizza_chiave(m.group(1))] = m.group(2).strip()
+        chiave = normalizza_chiave(m.group(1))
+        if chiave in campi:
+            if chiave not in duplicati:
+                duplicati.append(chiave)
+            campi[chiave] = ""  # ambiguo: nessuno dei valori viene scelto
+        elif chiave not in duplicati:
+            campi[chiave] = m.group(2).strip()
         i += 1
     bollettino = {k: "" for k in CHIAVI_BOLLETTINO}
     bollettino.update(campi)
     bollettino["testo"] = "\n".join(righe[i:]).strip()
     bollettino["file"] = path.name
+    bollettino["campi_duplicati"] = duplicati
     return bollettino
 
 

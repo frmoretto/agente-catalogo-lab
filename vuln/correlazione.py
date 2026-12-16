@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import re
 
-from .versioni import in_intervallo, parse_versione
+from .versioni import contenuto, in_intervallo, parse_versione
 
 COLPITO = "colpito"
 NON_COLPITO = "non colpito"
@@ -247,7 +247,34 @@ def _regola_backport(c: _Contesto) -> None:
                          f"versione colpita; correzione dichiarata dal fornitore, da confermare (note: {note.strip()})")
 
 
+def bollettino_ambiguo(bollettino: dict) -> tuple[str, str] | None:
+    """(motivo, fonte) se il bollettino va a una persona per intero (tappa 7), altrimenti None."""
+    id_ = bollettino.get("id", "?")
+    duplicati = bollettino.get("campi_duplicati") or []
+    if duplicati:
+        nomi = ", ".join(ETICHETTE.get(k, k) for k in duplicati)
+        return (f"bollettino ambiguo: campo {nomi} duplicato, nessun valore scelto",
+                f"{id_} (campi duplicati nell'intestazione: {nomi})")
+    base = str(bollettino.get("versioni_colpite") or "").strip()
+    aggiornamento = str(bollettino.get("versioni_colpite" + SUFFISSO_AGGIORNAMENTO) or "").strip()
+    if aggiornamento:
+        fonte = f"{id_} (Versioni colpite: {base or '(vuoto)'}; Versioni colpite (aggiornamento): {aggiornamento})"
+        try:
+            allarga = contenuto(base, aggiornamento)
+        except ValueError as e:
+            return f"aggiornamento delle versioni colpite non confrontabile con il campo base ({e}), da confermare", fonte
+        if not allarga:
+            return (f"aggiornamento che riduce le versioni colpite, da confermare "
+                    f"({base} -> {aggiornamento})", fonte)
+    return None
+
+
 def correla_coppia(server: dict, bollettino: dict) -> dict:
+    ambiguo = bollettino_ambiguo(bollettino)
+    if ambiguo:
+        return {"server": server.get("server", ""), "bollettino": bollettino.get("id", ""),
+                "stato": DA_VERIFICARE, "motivo": ambiguo[0], "fonte": ambiguo[1],
+                "gravita": bollettino.get("gravita", "")}
     c = _Contesto(server, bollettino)
     try:
         prodotto, estensione = _regola_prodotto(c)

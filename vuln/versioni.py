@@ -47,3 +47,41 @@ def in_intervallo(v, spec: str) -> bool:
         else:
             raise ValueError(f"termine di intervallo non riconosciuto: {termine!r}")
     return False
+
+
+def _intervalli(spec: str) -> list[tuple[tuple[int, ...] | None, tuple[int, ...], bool]]:
+    """Spec -> [(minimo o None, massimo, massimo_incluso)]. Solleva ValueError se illeggibile."""
+    if spec is None or not str(spec).strip():
+        raise ValueError("spec delle versioni vuoto")
+    risultato = []
+    for termine in str(spec).split(","):
+        termine = termine.strip()
+        if not termine:
+            continue
+        if termine.startswith("<"):
+            risultato.append((None, _versione_obbligatoria(termine[1:], termine), False))
+        elif "-" in termine:
+            a, b = termine.split("-", 1)
+            risultato.append((_versione_obbligatoria(a, termine), _versione_obbligatoria(b, termine), True))
+        else:
+            raise ValueError(f"termine di intervallo non riconosciuto: {termine!r}")
+    if not risultato:
+        raise ValueError("spec delle versioni vuoto")
+    return risultato
+
+
+def contenuto(base: str, aggiornamento: str) -> bool:
+    """True se ogni intervallo di `base` sta dentro un intervallo di `aggiornamento`
+    (l'aggiornamento allarga o conferma). Spec illeggibili: ValueError."""
+    nuovi = _intervalli(aggiornamento)
+    for b_min, b_max, b_incl in _intervalli(base):
+        def dentro(n):
+            n_min, n_max, n_incl = n
+            if n_min is not None and (b_min is None or b_min < n_min):
+                return False
+            if b_incl and not n_incl:
+                return b_max < n_max
+            return b_max <= n_max
+        if not any(dentro(n) for n in nuovi):
+            return False
+    return True

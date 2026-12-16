@@ -1,7 +1,7 @@
 """Pipeline in tre passi, come tre agenti con permessi diversi.
 
 1. raccolta:      bollettini/ + alias.csv          -> 1_bollettini.json
-2. correlazione:  inventario.csv + 1_bollettini.json -> 2_esiti.json   (mai la cartella bollettini)
+2. correlazione:  inventario.csv + alias.csv + 1_bollettini.json -> 2_esiti.json   (mai la cartella bollettini)
 3. pianificazione: 2_esiti.json + inventario.csv + kev.csv -> 3_roadmap.json, roadmap.md
 
 Uso: python -m vuln.pipeline [--data DIR] [--out DIR]
@@ -35,11 +35,13 @@ def raccolta(data_dir, out_dir) -> pathlib.Path:
 
 
 def correlazione(data_dir, out_dir) -> pathlib.Path:
-    from .catalogo import correla_catalogo
+    from .catalogo import carica_alias, correla_catalogo
     from .dati import carica_inventario
     data_dir, out_dir = pathlib.Path(data_dir), pathlib.Path(out_dir)
+    # alias.csv è un dato interno (tappa 7): serve a riconoscere i prodotti dell'inventario.
     esiti = correla_catalogo(carica_inventario(data_dir / "inventario.csv"),
-                             _leggi_json(out_dir / "1_bollettini.json"))
+                             _leggi_json(out_dir / "1_bollettini.json"),
+                             carica_alias(data_dir / "alias.csv"))
     destinazione = out_dir / "2_esiti.json"
     _scrivi_json(destinazione, esiti)
     return destinazione

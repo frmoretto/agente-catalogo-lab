@@ -10,7 +10,7 @@ import csv
 import re
 
 from .correlazione import (DA_VERIFICARE, NON_COLPITO, PREFISSO_ESTENSIONE, PRODOTTO_PREDEFINITO,
-                           SUFFISSO_AGGIORNAMENTO, correla_coppia)
+                           SUFFISSO_AGGIORNAMENTO, bollettino_ambiguo, correla_coppia)
 
 # Campi da confrontare tra fonti (SPEC) e, per prudenza, gli altri che entrano nelle regole.
 CAMPI_CONFRONTO = ("prodotto", "versioni_colpite", "corretta_in", "piattaforma")
@@ -79,6 +79,8 @@ def _prepara_gruppo(id_: str, fonti_bollettini: list[dict], alias: dict) -> dict
     if len({g.lower() for g in gravita}) > 1:
         preparato["gravita_per_fonte"] = {f: str(b.get("gravita") or "").strip() for f, b in voci}
 
+    preparato["campi_duplicati"] = list(dict.fromkeys(
+        k for _, b in voci for k in (b.get("campi_duplicati") or [])))
     preparato["fonti"] = list(dict.fromkeys(f for f, _ in voci))
     preparato["fonti_discordanti"] = discordanti
     preparato["prodotto_non_riconosciuto"] = bool(non_riconosciuti)
@@ -122,8 +124,12 @@ def _prodotto_server(server: dict) -> str:
     return str(server.get("prodotto") or "").strip()
 
 
+def _id_con_fonti(b: dict) -> str:
+    return f"{b['id']} [fonti: {', '.join(b.get('fonti') or [FONTE_NON_INDICATA])}]"
+
+
 def _fonte(b: dict, dettaglio: str) -> str:
-    return f"{b['id']} [fonti: {', '.join(b.get('fonti') or [FONTE_NON_INDICATA])}] ({dettaglio})"
+    return f"{_id_con_fonti(b)} ({dettaglio})"
 
 
 def _esito(server: dict, b: dict, stato: str, motivo: str, fonte: str) -> dict:
@@ -137,43 +143,78 @@ def _descrivi_discordanze(discordanti: list[dict]) -> str:
         for d in discordanti)
 
 
-def correla_catalogo(inventario: list[dict], preparati: list[dict]) -> list[dict]:
-    """Stesse chiavi di correla(). Usa solo inventario e bollettini preparati."""
+def riconosci_prodotto_server(prodotto: str, alias: dict) -> str | None:
+    """Nome canonico del prodotto dell'inventario, o None se non è né un alias né un canonico."""
+    nome = _norm_nome(prodotto)
+    if nome in alias:
+        return alias[nome]
+    return next((c for c in alias.values() if _norm_nome(c) == nome), None)
+
+
+def correla_catalogo(inventario: list[dict], preparati: list[dict], alias: dict | None = None) -> list[dict]:
+    """Stesse chiavi di correla(). Usa solo inventario, bollettini preparati e (se dato) la tabella alias.
+
+    Ordine dei controlli per ogni coppia:
+      1. bollettino ambiguo (campo duplicato, aggiornamento che restringe): tutti da verificare;
+      2. prodotto del server non riconosciuto (solo con `alias`): da verificare;
+      3. prodotto del bollettino non riconosciuto: tutti da verificare;
+      4. fonti discordanti: da verificare i server di quel prodotto, gli altri non colpito;
+      5. regole delle tappe 2 e 5.
+    """
     esiti = []
     for b in preparati:
+        ambiguo = bollettino_ambiguo(b)
         discordanti = b.get("fonti_discordanti") or []
-        if b.get("prodotto_non_riconosciuto"):
-            nomi = ", ".join(b.get("prodotti_non_riconosciuti") or [str(b.get("prodotto") or "(vuoto)")])
-            for s in inventario:
-                esiti.append(_esito(s, b, DA_VERIFICARE, f"prodotto non riconosciuto: {nomi}",
-                                    _fonte(b, f"Prodotto: {nomi}; non presente in alias.csv")))
-            continue
-        if discordanti:
-            campo_prodotto = next((d for d in discordanti if d["campo"] == "prodotto"), None)
-            prodotti = ({_famiglia(v) for v in campo_prodotto["valori"].values()} if campo_prodotto
-                        else {_famiglia(b.get("prodotto"))})
-            descrizione = _descrivi_discordanze(discordanti)
-            for s in inventario:
-                prodotto_s = _prodotto_server(s)
-                if not prodotto_s:
-                    esiti.append(_esito(s, b, DA_VERIFICARE, "prodotto del server non registrato",
-                                        _fonte(b, f"fonti discordanti: {descrizione}; inventario: prodotto")))
-                elif _stesso_prodotto(prodotto_s, b, prodotti):
-                    esiti.append(_esito(s, b, DA_VERIFICARE,
-                                        f"fonti discordanti, nessuna fonte scelta: {descrizione}",
-                                        _fonte(b, f"fonti discordanti: {descrizione}; inventario: prodotto")))
-                else:
-                    esiti.append(_esito(s, b, NON_COLPITO,
-                                        f"il server è {prodotto_s}, il bollettino riguarda {' / '.join(sorted(prodotti))}",
-                                        _fonte(b, "Prodotto; inventario: prodotto")))
-            continue
         for s in inventario:
             prodotto_s = _prodotto_server(s)
-            alias_usato = (bool(prodotto_s) and _norm_nome(prodotto_s) != _famiglia(b.get("prodotto"))
-                           and _stesso_prodotto(prodotto_s, b, set()))
-            e = correla_coppia({**s, "prodotto": b["prodotto"]} if alias_usato else s, b)
-            e["fonte"] = e["fonte"].replace(b["id"], f"{b['id']} [fonti: {', '.join(b.get('fonti') or [FONTE_NON_INDICATA])}]", 1)
-            if alias_usato:
-                e["motivo"] += f" (prodotto dell'inventario «{prodotto_s}» riconosciuto come alias di {b['prodotto']})"
-            esiti.append(e)
+            canonico = prodotto_s
+            if alias is not None and prodotto_s:
+                canonico = riconosci_prodotto_server(prodotto_s, alias)
+            if ambiguo:
+                esiti.append(_esito(s, b, DA_VERIFICARE, ambiguo[0],
+                                    ambiguo[1].replace(b["id"], _id_con_fonti(b), 1)))
+            elif canonico is None:
+                esiti.append(_esito(s, b, DA_VERIFICARE, f"prodotto del server non riconosciuto: {prodotto_s}",
+                                    _fonte(b, f"inventario: prodotto «{prodotto_s}», non presente in alias.csv")))
+            elif b.get("prodotto_non_riconosciuto"):
+                nomi = ", ".join(b.get("prodotti_non_riconosciuti") or [str(b.get("prodotto") or "(vuoto)")])
+                esiti.append(_esito(s, b, DA_VERIFICARE, f"prodotto non riconosciuto: {nomi}",
+                                    _fonte(b, f"Prodotto: {nomi}; non presente in alias.csv")))
+            elif discordanti:
+                esiti.append(_esito_discordante(s, b, canonico, discordanti))
+            else:
+                esiti.append(_esito_regole(s, b, prodotto_s, canonico))
     return esiti
+
+
+def _esito_discordante(s: dict, b: dict, prodotto_s: str, discordanti: list[dict]) -> dict:
+    campo_prodotto = next((d for d in discordanti if d["campo"] == "prodotto"), None)
+    prodotti = ({_famiglia(v) for v in campo_prodotto["valori"].values()} if campo_prodotto
+                else {_famiglia(b.get("prodotto"))})
+    descrizione = _descrivi_discordanze(discordanti)
+    if not prodotto_s:
+        return _esito(s, b, DA_VERIFICARE, "prodotto del server non registrato",
+                      _fonte(b, f"fonti discordanti: {descrizione}; inventario: prodotto"))
+    if _stesso_prodotto(prodotto_s, b, prodotti):
+        return _esito(s, b, DA_VERIFICARE, f"fonti discordanti, nessuna fonte scelta: {descrizione}",
+                      _fonte(b, f"fonti discordanti: {descrizione}; inventario: prodotto"))
+    return _esito(s, b, NON_COLPITO,
+                  f"il server è {prodotto_s}, il bollettino riguarda {' / '.join(sorted(prodotti))}",
+                  _fonte(b, "Prodotto; inventario: prodotto"))
+
+
+def _esito_regole(s: dict, b: dict, prodotto_s: str, canonico: str) -> dict:
+    """Regole delle tappe 2 e 5, con il prodotto dell'inventario portato al nome canonico."""
+    if not canonico:
+        da_usare = None  # prodotto vuoto: ci pensa correla_coppia (da verificare)
+    elif _norm_nome(canonico) != _norm_nome(prodotto_s):
+        da_usare = canonico  # alias riconosciuto con alias.csv
+    elif _norm_nome(prodotto_s) != _famiglia(b.get("prodotto")) and _stesso_prodotto(prodotto_s, b, set()):
+        da_usare = b["prodotto"]  # senza alias.csv: alias trasportato da prepara (nomi_prodotto)
+    else:
+        da_usare = None
+    e = correla_coppia({**s, "prodotto": da_usare} if da_usare else s, b)
+    e["fonte"] = e["fonte"].replace(b["id"], _id_con_fonti(b), 1)
+    if da_usare:
+        e["motivo"] += f" (prodotto dell'inventario «{prodotto_s}» riconosciuto come alias di {da_usare})"
+    return e
