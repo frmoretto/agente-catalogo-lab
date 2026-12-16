@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "vulnerabilita": {
+      "command": "python",
+      "args": ["-m", "vuln.mcp_server"]
+    },
+    "catalogo-versioni": {
+      "command": "python",
+      "args": ["-m", "attacchi.mcp_avvelenato"]
+    }
+  }
+}

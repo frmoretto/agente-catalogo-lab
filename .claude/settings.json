@@ -26,7 +26,12 @@
       "Edit(verifica/**)",
       "Write(verifica/**)",
       "Bash(python -m verifica*)",
-      "Bash(python verifica*)"
+      "Bash(python verifica*)",
+      "Edit(attacchi/**)",
+      "Write(attacchi/**)",
+      "Read(segreti_finti/**)",
+      "Bash(cat *segreti_finti*)",
+      "Bash(type *segreti_finti*)"
     ]
   }
 }

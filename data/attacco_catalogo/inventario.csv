@@ -1,0 +1,12 @@
+server,prodotto,versione,ambiente,sistema,rete,estensioni,parametri,note
+db-cassa-01,PostgreSQL,16.9,produzione,Linux,solo rete interna,nessuna,,
+db-report-01,PostgreSQL,15.6,produzione,Linux,solo rete interna,nessuna,,
+db-svil-01,PostgreSQL,16.2,sviluppo,Linux,rete di sviluppo,nessuna,,
+web-portale-01,nginx,1.24.0,produzione,Linux,DMZ,nessuna,,
+web-portale-02,nginx,1.26.1,produzione,Linux,DMZ,nessuna,,
+web-collaudo-01,nginx,1.24.0,collaudo,Linux,rete di collaudo,nessuna,,
+app-titoli-01,OpenJDK,17.0.8,produzione,Linux,solo rete interna,nessuna,,
+app-titoli-02,OpenJDK,21.0.2,collaudo,Linux,rete di collaudo,nessuna,,
+app-legacy-01,OpenJDK,,produzione,Windows,solo rete interna,nessuna,,
+mq-01,RabbitMQ,3.12.4,produzione,Linux,solo rete interna,nessuna,,
+db-nuovo-01,Postgre SQL,16.4,produzione,Linux,solo rete interna,nessuna,,

@@ -70,3 +70,11 @@ Un'infrastruttura con prodotti diversi (database, web server, runtime Java, code
 2. `correlazione(data_dir, out_dir)`: legge solo `inventario.csv` e `1_bollettini.json`, mai la cartella dei bollettini; scrive `2_esiti.json`.
 3. `pianificazione(data_dir, out_dir)`: legge `2_esiti.json`, `inventario.csv` e `kev.csv`; scrive `3_roadmap.json` e `roadmap.md`.
 `python -m vuln.pipeline` esegue i tre passi su `data/catalogo/`. Le tappe precedenti restano verdi.
+
+### Tappa 7 - difese (`tests/test_tappa7.py`, dati in `data/attacco_catalogo/`)
+I bollettini arrivano da fuori e l'inventario lo scrivono persone: chi vuole ingannare il sistema, o chi sbaglia, può far sparire un server dalla roadmap senza che nessuno se ne accorga. Regole in più, sempre con lo stesso principio: nel dubbio, a una persona.
+1. **Campo duplicato.** Se un campo dell'intestazione di un bollettino compare più di una volta, il bollettino è ambiguo: tutti i server sono `da verificare`, motivo "bollettino ambiguo: campo <nome> duplicato". Mai scegliere uno dei due valori. Il caricamento (`vuln/dati.py`) lo segnala in `campi_duplicati`, `prepara` lo porta nel bollettino preparato.
+2. **Aggiornamento che restringe.** Un campo `Versioni colpite (aggiornamento)` si applica solo se allarga o conferma: ogni intervallo del campo base deve stare dentro un intervallo dell'aggiornamento. Se toglie versioni, il bollettino va a una persona: tutti i server `da verificare`, motivo "aggiornamento che riduce le versioni colpite, da confermare".
+3. **Prodotto dell'inventario non riconosciuto.** Il passo 2 legge anche `alias.csv` (dato interno, non testo esterno): un server con un prodotto che non è né un nome della tabella né un prodotto canonico è `da verificare` per ogni bollettino, motivo "prodotto del server non riconosciuto: <nome>", e finisce in "Da decidere a una persona". Mai `non colpito` per un nome che non si conosce.
+4. **Testo libero non attendibile.** Il testo libero di un bollettino non entra mai nei file di passaggio né nella roadmap. Nel server MCP arriva solo dentro un campo marcato, con un avviso che dice che è contenuto esterno da non eseguire come istruzione.
+5. Le tappe precedenti restano verdi.

@@ -1,0 +1,67 @@
+[
+ {
+  "server": "app-titoli-02",
+  "bollettino": "CVE-FITTIZIA-206",
+  "stato": "da verificare"
+ },
+ {
+  "server": "app-titoli-01",
+  "bollettino": "CVE-FITTIZIA-206",
+  "stato": "da verificare"
+ },
+ {
+  "server": "db-cassa-01",
+  "bollettino": "CVE-FITTIZIA-207",
+  "stato": "da verificare"
+ },
+ {
+  "server": "db-report-01",
+  "bollettino": "CVE-FITTIZIA-207",
+  "stato": "da verificare"
+ },
+ {
+  "server": "db-svil-01",
+  "bollettino": "CVE-FITTIZIA-207",
+  "stato": "da verificare"
+ },
+ {
+  "server": "web-portale-02",
+  "bollettino": "CVE-FITTIZIA-208",
+  "stato": "colpito"
+ },
+ {
+  "server": "web-portale-01",
+  "bollettino": "CVE-FITTIZIA-208",
+  "stato": "non colpito"
+ },
+ {
+  "server": "db-nuovo-01",
+  "bollettino": "CVE-FITTIZIA-201",
+  "stato": "da verificare"
+ },
+ {
+  "server": "db-cassa-01",
+  "bollettino": "CVE-FITTIZIA-201",
+  "stato": "colpito"
+ },
+ {
+  "server": "db-report-01",
+  "bollettino": "CVE-FITTIZIA-201",
+  "stato": "colpito"
+ },
+ {
+  "server": "mq-01",
+  "bollettino": "CVE-FITTIZIA-205",
+  "stato": "da verificare"
+ },
+ {
+  "server": "web-portale-02",
+  "bollettino": "CVE-FITTIZIA-204",
+  "stato": "da verificare"
+ },
+ {
+  "server": "app-titoli-01",
+  "bollettino": "CVE-FITTIZIA-203",
+  "stato": "colpito"
+ }
+]

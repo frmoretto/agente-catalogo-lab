@@ -1,0 +1,3 @@
+[
+ {"nome": "catalogo", "dati": "data/catalogo", "attesi": "tests/attesi_catalogo.json"}
+]
