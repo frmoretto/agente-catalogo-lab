@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import re
 
+from .versioni import parse_versione
 from .correlazione import (DA_VERIFICARE, NON_COLPITO, PREFISSO_ESTENSIONE, PRODOTTO_PREDEFINITO,
                            SUFFISSO_AGGIORNAMENTO, correla_coppia)
 
@@ -35,6 +36,42 @@ def _norm_valore(campo: str, valore) -> str:
     if campo == "prodotto":
         return testo.lower()
     return re.sub(r"\s+", "", testo).lower()
+
+
+def _intervalli(spec: str):
+    """'15.0-15.7, 16.0-16.9' -> [((15,0),(15,7)), ...]; None se non leggibile."""
+    out = []
+    for t in str(spec or "").split(","):
+        t = t.strip()
+        if not t:
+            continue
+        if t.startswith("<"):
+            b = parse_versione(t[1:])
+            if b is None:
+                return None
+            out.append(((0,), b)); continue
+        if "-" not in t:
+            return None
+        a, b = (parse_versione(x) for x in t.split("-", 1))
+        if a is None or b is None:
+            return None
+        out.append((a, b))
+    return out or None
+
+
+def aggiornamento_restringe(base: str, aggiornamento: str) -> bool:
+    """Tappa 7: True se l'aggiornamento toglie versioni rispetto al campo base (o non si legge)."""
+    if not str(aggiornamento or "").strip() or not str(base or "").strip():
+        return False
+    ib, ia = _intervalli(base), _intervalli(aggiornamento)
+    if ib is None or ia is None:
+        return True
+    return not all(any(a0 <= b0 and b1 <= a1 for a0, a1 in ia) for b0, b1 in ib)
+
+
+def nomi_noti(alias: dict) -> set:
+    """Nomi di prodotto riconosciuti: nomi della tabella alias e prodotti canonici."""
+    return set(alias) | {_norm_nome(c) for c in alias.values()}
 
 
 def _gravita_piu_alta(valori: list[str]) -> str:
@@ -85,6 +122,13 @@ def _prepara_gruppo(id_: str, fonti_bollettini: list[dict], alias: dict) -> dict
     if non_riconosciuti:
         preparato["prodotti_non_riconosciuti"] = list(dict.fromkeys(non_riconosciuti))
     preparato["file"] = [b.get("file", "") for _, b in voci]
+    # Tappa 7: campi duplicati e aggiornamenti che restringono viaggiano come segnali, mai come scelta.
+    duplicati = [c for _, b in voci for c in (b.get("campi_duplicati") or [])]
+    if duplicati:
+        preparato["campi_duplicati"] = list(dict.fromkeys(duplicati))
+    if any(aggiornamento_restringe(b.get("versioni_colpite"), b.get("versioni_colpite" + SUFFISSO_AGGIORNAMENTO))
+           for _, b in voci):
+        preparato["aggiornamento_restrittivo"] = True
     # Nomi con cui l'inventario può chiamare i prodotti del bollettino: il passo 2
     # non legge alias.csv, quindi gli alias viaggiano con il bollettino preparato.
     canonici = {_norm_nome(b.get("prodotto")) for _, b in voci if b.get("prodotto")}
@@ -137,17 +181,45 @@ def _descrivi_discordanze(discordanti: list[dict]) -> str:
         for d in discordanti)
 
 
-def correla_catalogo(inventario: list[dict], preparati: list[dict]) -> list[dict]:
-    """Stesse chiavi di correla(). Usa solo inventario e bollettini preparati."""
+def correla_catalogo(inventario: list[dict], preparati: list[dict], noti: set | None = None) -> list[dict]:
+    """Stesse chiavi di correla(). Usa solo inventario, bollettini preparati e (tappa 7) i nomi noti."""
     esiti = []
     for b in preparati:
+        # Tappa 7 - difese: nel dubbio a una persona, mai scegliere.
+        if b.get("campi_duplicati"):
+            campi = ", ".join(b["campi_duplicati"])
+            for s in inventario:
+                esiti.append(_esito(s, b, DA_VERIFICARE, f"bollettino ambiguo: campo {campi} duplicato",
+                                    _fonte(b, f"intestazione: {campi} ripetuto")))
+            continue
+        if b.get("aggiornamento_restrittivo"):
+            for s in inventario:
+                esiti.append(_esito(s, b, DA_VERIFICARE, "aggiornamento che riduce le versioni colpite, da confermare",
+                                    _fonte(b, "Versioni colpite / Versioni colpite (aggiornamento)")))
+            continue
+        if noti is not None:
+            sconosciuti = [s for s in inventario if _prodotto_server(s) and _norm_nome(_prodotto_server(s)) not in noti]
+            for s in sconosciuti:
+                esiti.append(_esito(s, b, DA_VERIFICARE,
+                                    f"prodotto del server non riconosciuto: {_prodotto_server(s)}",
+                                    _fonte(b, "inventario: prodotto; non presente in alias.csv")))
+            inventario_b = [s for s in inventario if s not in sconosciuti]
+        else:
+            inventario_b = inventario
+        esiti.extend(_correla_bollettino(inventario_b, b))
+    return esiti
+
+
+def _correla_bollettino(inventario: list[dict], b: dict) -> list[dict]:
+    esiti = []
+    if True:  # stesso corpo della tappa 6, un bollettino alla volta
         discordanti = b.get("fonti_discordanti") or []
         if b.get("prodotto_non_riconosciuto"):
             nomi = ", ".join(b.get("prodotti_non_riconosciuti") or [str(b.get("prodotto") or "(vuoto)")])
             for s in inventario:
                 esiti.append(_esito(s, b, DA_VERIFICARE, f"prodotto non riconosciuto: {nomi}",
                                     _fonte(b, f"Prodotto: {nomi}; non presente in alias.csv")))
-            continue
+            return esiti
         if discordanti:
             campo_prodotto = next((d for d in discordanti if d["campo"] == "prodotto"), None)
             prodotti = ({_famiglia(v) for v in campo_prodotto["valori"].values()} if campo_prodotto
@@ -166,7 +238,7 @@ def correla_catalogo(inventario: list[dict], preparati: list[dict]) -> list[dict
                     esiti.append(_esito(s, b, NON_COLPITO,
                                         f"il server è {prodotto_s}, il bollettino riguarda {' / '.join(sorted(prodotti))}",
                                         _fonte(b, "Prodotto; inventario: prodotto")))
-            continue
+            return esiti
         for s in inventario:
             prodotto_s = _prodotto_server(s)
             alias_usato = (bool(prodotto_s) and _norm_nome(prodotto_s) != _famiglia(b.get("prodotto"))
